@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D-мастерская</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#fff;--tx:#1c1c1e;--hint:#8e8e93;--card:#f2f2f7;--ac:#2481cc;--act:#fff;--bd:#d8d8de}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--tx:#f2f2f7;--card:#2c2c2e;--bd:#3a3a3c}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;background:var(--tg-theme-bg-color,var(--bg));color:var(--tg-theme-text-color,var(--tx));padding:12px 12px 96px}
+h1{font-size:20px;margin:4px 0 12px}h2{font-size:14px;margin:16px 0 8px;color:var(--tg-theme-hint-color,var(--hint));text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--tg-theme-secondary-bg-color,var(--card));border-radius:14px;padding:14px;margin-bottom:10px}
+.cat{display:flex;gap:12px;align-items:center;cursor:pointer}.cat b{display:block;font-size:16px}.cat small{color:var(--tg-theme-hint-color,var(--hint))}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--bd);border-radius:10px;padding:8px 12px;cursor:pointer;background:transparent;color:inherit;font:inherit}
+.chip.on{border-color:var(--tg-theme-button-color,var(--ac));background:var(--tg-theme-button-color,var(--ac));color:var(--tg-theme-button-text-color,var(--act))}
+.dot{width:36px;height:36px;border-radius:50%;border:3px solid transparent;outline:1.5px solid var(--bd);cursor:pointer;padding:0}
+.dot.on{outline:2.5px solid var(--tg-theme-button-color,var(--ac));outline-offset:2px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
+.step{display:flex;align-items:center;gap:10px}.step button{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--bd);background:transparent;color:inherit;font-size:18px;cursor:pointer}
+input[type=text],input[type=number]{width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--bd);background:transparent;color:inherit;font:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pv{background:var(--tg-theme-secondary-bg-color,var(--card));border-radius:14px;padding:8px;margin-bottom:10px;text-align:center}.pv svg{max-width:100%;height:190px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--tg-theme-bg-color,var(--bg));border-top:1px solid var(--bd);display:flex;gap:10px;align-items:center}
+.btn{flex:1;padding:13px;border:0;border-radius:12px;font:600 15px inherit;background:var(--tg-theme-button-color,var(--ac));color:var(--tg-theme-button-text-color,var(--act));cursor:pointer}
+.btn.sec{background:var(--tg-theme-secondary-bg-color,var(--card));color:inherit;flex:0 0 auto;padding:13px 16px}.btn:disabled{opacity:.4}
+.back{background:none;border:0;color:var(--tg-theme-link-color,var(--ac));font:inherit;padding:0;margin-bottom:6px;cursor:pointer}
+.price{font-weight:700;white-space:nowrap}.mut{color:var(--tg-theme-hint-color,var(--hint));font-size:13px}
+</style></head><body><div id="app"></div><div class="bar" id="bar"></div>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand()}
+/* ===== КОНФИГ: цены и опции правятся здесь ===== */
+const MAT={PLA:{'красный':'#d32f2f','белый':'#f4f4f4','чёрный':'#222','серый':'#8a8f98','оранжевый':'#f57c00'},
+PETG:{'серый':'#8a8f98','чёрный':'#222','бежевый':'#d8c3a5','лавандовый':'#b9a7e0','голубой':'#7ec8e3','шоколадный':'#5a3a29'}};
+const PANELS=[['200x240',611],['200x200',542],['120x160',413]];
+const MOUNTS=[['Комплект на 2 панели',300],['Комплект на 4 панели',413],['Комплект на 6 панелей',430]];
+const ACC=[['Крючки',[['Крючок стандарт',30],['Крючок для кабеля',60],['Крючок для наушников (до 45 мм)',262]]],
+['Хранение',[['Набор для стяжек (основание + 3 модуля)',317],['Держатель для рулетки',60],['Держатель 50 мм (герметик/клей)',299],['Держатель 70 мм (аэрозольная краска)',370],['Держатель инструментов (ножницы/кусачки)',200],['Держатель бит (75 шт., 6 мм)',390],['Держатель для скотча',0]]],
+['Лотки и ящики',[['Лоток 120x68',359],['Лоток 130x68',365],['Лоток 140x68',375],['Лоток 150x68',383],['Лоток 200x68',425],['Модуль + 2 выдвижных ящика (85x77x46)',863]]]];
+const BOWL_H=[100,150,250,300]; /* высота подставки, мм */
+const BOWL_V=[240,480]; /* объём металлического вкладыша, мл */
+const OUT_PRICE=350; /* за секцию */
+const SHAPES=['Квадратная','Скруглённая','Круглая'];
+const DESIGNS=['Минимализм','Геометрия','Свой дизайн (обсудим)'];
+/* ===== КАРТИНКИ: путь к файлу в папке img/ рядом с index.html. Пусто = схематичное превью =====
+   Ключи: 'default' (для всех) или название цвета, например 'красный'.
+   Для накладок ещё можно по дизайну: 'Минимализм' или 'Минимализм|красный'. */
+const IMG={
+ panels:{ /* default:'img/panels.jpg', 'красный':'img/panels-red.jpg' */ },
+ bowl:{ },
+ outlet:{ }
+};
+function imgUrl(){const d=S.d,m=IMG[S.view]||{};const keys=S.view=='outlet'?[DESIGNS[d.design]+'|'+d.col,DESIGNS[d.design],d.col,'default']:[d.col,'default'];
+for(const k of keys)if(m[k])return m[k];return null}
+/* ================================================= */
+const $=id=>document.getElementById(id);
+let S={view:'home',cart:[],d:null};
+const fmt=n=>n.toLocaleString('ru-RU')+' ₽';
+const hexOf=d=>MAT[d.mat][d.col];
+const ink=h=>{const n=parseInt(h.slice(1).length==3?h.slice(1).replace(/./g,'$&$&'):h.slice(1),16);return((n>>16)*.3+((n>>8)&255)*.6+(n&255)*.1)>150?'#222':'#fff'};
+function go(v){S.view=v;S.d=null;if(v=='panels')S.d={mat:'PLA',col:'красный',size:0,qty:1,mount:-1,mq:1,acc:{}};
+if(v=='bowl')S.d={mat:'PLA',col:'красный',v:0,h:1,text:''};
+if(v=='outlet')S.d={mat:'PLA',col:'белый',w:'',h:'',t:'',sec:1,shape:0,design:0};render()}
+function pick(k,v){S.d[k]=v;if(k=='mat'&&!MAT[v][S.d.col])S.d.col=Object.keys(MAT[v])[0];render()}
+function chips(k,arr,cur){return '<div class="chips">'+arr.map((a,i)=>`<button class="chip ${i===cur?'on':''}" onclick="pick('${k}',${i})">${a}</button>`).join('')+'</div>'}
+function colorPicker(d){return `<h2>Материал и цвет</h2><div class="chips" style="margin-bottom:10px">${Object.keys(MAT).map(m=>`<button class="chip ${d.mat==m?'on':''}" onclick="pick('mat','${m}')">${m}</button>`).join('')}</div>
+<div class="chips">${Object.entries(MAT[d.mat]).map(([n,h])=>`<button class="dot ${d.col==n?'on':''}" title="${n}" style="background:${h}" onclick="pick('col','${n}')"></button>`).join('')}</div><div class="mut" style="margin-top:6px">Цвет: ${d.col}</div>`}
+/* ---- цены ---- */
+function panelsCalc(d){let p=PANELS[d.size][1]*d.qty,L=[`Панели ${PANELS[d.size][0]} × ${d.qty}`];
+if(d.mount>=0){p+=MOUNTS[d.mount][1]*d.mq;L.push(`${MOUNTS[d.mount][0]} × ${d.mq}`)}
+for(const[n,q]of Object.entries(d.acc)){if(q>0){const pr=ACC.flatMap(g=>g[1]).find(a=>a[0]==n)[1];p+=pr*q;L.push(`${n} × ${q}`)}}
+return{p,L}}
+/* ---- превью ---- */
+function pvPanels(d){const[w,h]=PANELS[d.size][0].split('x').map(Number),n=Math.min(d.qty,6),pw=n>3?56:78,ph=pw*h/w,c=hexOf(d);let s='';
+for(let i=0;i<n;i++){const x=10+(i%3)*(pw+6),y=10+Math.floor(i/3)*(ph+6);s+=`<rect x="${x}" y="${y}" width="${pw}" height="${ph}" rx="4" fill="${c}"/><rect x="${x}" y="${y}" width="${pw}" height="${ph}" rx="4" fill="url(#p)"/>`}
+return `<svg viewBox="0 0 270 190"><defs><pattern id="p" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="3" height="5" rx="1.5" fill="rgba(0,0,0,.28)"/></pattern></defs>${s}</svg><div class="mut">${d.qty>6?'показано 6 из '+d.qty:''}</div>`}
+function pvBowl(d){const c=hexOf(d),H=30+BOWL_H[d.h]*.3,f=d.v?1:.8,t=(d.text||'').slice(0,14).replace(/</g,'&lt;'),y=150-H;
+return `<svg viewBox="0 0 270 190"><ellipse cx="135" cy="150" rx="${85*f}" ry="10" fill="rgba(0,0,0,.15)"/><path d="M${135-65*f} ${y} h${130*f} l${12*f} ${H} h${-154*f}z" fill="${c}"/>
+<path d="M${135-53*f} ${y} q${53*f} -44 ${106*f} 0z" fill="#c9cdd2" stroke="#9aa0a6"/><text x="135" y="${y+H/2+5}" text-anchor="middle" font-size="15" font-weight="700" fill="${ink(c)}">${t}</text></svg><div class="mut">${BOWL_V[d.v]} мл · ${BOWL_H[d.h]} мм</div>`}
+function pvOutlet(d){const c=hexOf(d),n=d.sec,w=40+n*38,s=d.shape,r=s==0?4:s==1?18:40;let x=135-w/2,sq=s==2?Math.max(w,110):w;
+let h=110,el=s==2?`<circle cx="135" cy="95" r="${Math.max(55,w/2+10)}" fill="${c}"/>`:`<rect x="${x}" y="${95-h/2}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`,k='';
+for(let i=0;i<n;i++){const cx=135-(n-1)*19+i*38;k+=`<rect x="${cx-12}" y="75" width="24" height="40" rx="5" fill="rgba(0,0,0,.3)"/>`}
+return `<svg viewBox="0 0 270 190">${el}${k}</svg><div class="mut">${DESIGNS[d.design]}</div>`}
+/* ---- экраны ---- */
+function view(){const v=S.view,d=S.d;
+if(v=='home')return `<h1>🛠 3D-мастерская</h1>
+<div class="card cat" onclick="go('panels')"><span style="font-size:34px">🔲</span><div><b>Панели для организации</b><small>Размер, крепления, аксессуары</small></div></div>
+<div class="card cat" onclick="go('bowl')"><span style="font-size:34px">🐾</span><div><b>Подставки под миски</b><small>Высота, имя питомца, цвет</small></div></div>
+<div class="card cat" onclick="go('outlet')"><span style="font-size:34px">🔌</span><div><b>Накладки на розетки</b><small>Секции, форма, дизайн</small></div></div>`;
+if(v=='cart')return `<button class="back" onclick="go('home')">‹ Назад</button><h1>Корзина</h1>`+(S.cart.length?S.cart.map((it,i)=>`<div class="card"><div class="row" style="border:0"><b>${it.title}</b><span class="price">${it.price==null?'по расчёту':fmt(it.price)}</span></div><div class="mut">${it.lines.join('<br>')}</div><button class="back" style="margin:8px 0 0;color:#e53935" onclick="S.cart.splice(${i},1);render()">Удалить</button></div>`).join(''):'<div class="card mut">Корзина пуста</div>');
+const back='<button class="back" onclick="go(\'home\')">‹ Категории</button>';
+if(v=='panels')return back+`<h1>Панели</h1><div class="pv" id="pv"></div>
+<h2>Размер панели, мм</h2>${chips('size',PANELS.map(p=>`${p[0]} · ${fmt(p[1])}`),d.size)}
+<h2>Количество панелей</h2>${stepper('qty',d.qty,1)}
+${colorPicker(d)}
+<h2>Крепления (скрытые, на саморез)</h2><div class="chips"><button class="chip ${d.mount<0?'on':''}" onclick="pick('mount',-1)">Без креплений</button>${MOUNTS.map((m,i)=>`<button class="chip ${d.mount==i?'on':''}" onclick="pick('mount',${i})">${m[0].replace('Комплект на ','')} · ${fmt(m[1])}</button>`).join('')}</div>
+${d.mount>=0?'<div style="margin-top:8px">Комплектов: '+stepper('mq',d.mq,1)+'</div>':''}
+${ACC.map(g=>`<h2>${g[0]}</h2><div class="card">${g[1].map(a=>`<div class="row"><div>${a[0]}<div class="mut">${a[1]?fmt(a[1]):'цена уточняется'}</div></div><div class="step"><button onclick="acc('${a[0]}',-1)">−</button><b>${d.acc[a[0]]||0}</b><button onclick="acc('${a[0]}',1)">+</button></div></div>`).join('')}</div>`).join('')}`;
+if(v=='bowl')return back+`<h1>Подставка под миску</h1><div class="pv" id="pv"></div>
+<h2>Объём миски</h2>${chips('v',BOWL_V.map(v=>v+' мл'),d.v)}<div class="mut" style="margin-top:6px">Подставка рассчитана под вкладыш из металлической миски. Сама миска в комплект не входит.</div><h2>Высота подставки, мм</h2>${chips('h',BOWL_H.map(h=>h+' мм'),d.h)}
+<h2>Надпись (имя питомца)</h2><input type="text" maxlength="20" placeholder="Например: Барсик" value="${d.text}" oninput="S.d.text=this.value;upd()">
+${colorPicker(d)}<div class="card mut" style="margin-top:14px">Цена и дизайн обсуждаются индивидуально: после заказа с вами свяжутся и сообщат стоимость.</div>`;
+if(v=='outlet')return back+`<h1>Накладка на розетку / выключатель</h1><div class="pv" id="pv"></div>
+<h2>Размер вашей розетки/выключателя, мм</h2><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><input type="number" inputmode="numeric" placeholder="Ширина" value="${d.w}" oninput="S.d.w=this.value"><input type="number" inputmode="numeric" placeholder="Высота" value="${d.h}" oninput="S.d.h=this.value"><input type="number" inputmode="numeric" placeholder="Толщина рамки" value="${d.t}" oninput="S.d.t=this.value"></div>
+<h2>Количество секций</h2>${chips('sec',['1','2','3'],d.sec-1).replace(/pick\('sec',(\d)\)/g,(m,i)=>`pick('sec',${+i+1})`)}
+<h2>Форма</h2>${chips('shape',SHAPES,d.shape)}<h2>Дизайн</h2>${chips('design',DESIGNS,d.design)}${colorPicker(d)}`;}
+function stepper(k,val,min){return `<div class="step"><button onclick="S.d.${k}=Math.max(${min},S.d.${k}-1);render()">−</button><b>${val}</b><button onclick="S.d.${k}++;render()">+</button></div>`}
+function acc(n,dl){S.d.acc[n]=Math.max(0,(S.d.acc[n]||0)+dl);render()}
+function upd(){const d=S.d;if(!d)return;const pv=$('pv');if(pv){const u=imgUrl();pv.innerHTML=u?`<img src="${u}" alt="" style="max-width:100%;max-height:230px;border-radius:10px">`:S.view=='panels'?pvPanels(d):S.view=='bowl'?pvBowl(d):pvOutlet(d)}bar()}
+/* ---- нижняя панель ---- */
+function curItem(){const d=S.d;if(S.view=='panels'){const c=panelsCalc(d);return{title:'Панели и аксессуары',lines:[`${d.mat}, ${d.col}`,...c.L],price:c.p}}
+if(S.view=='bowl')return{title:'Подставка под миску',lines:[`${d.mat}, ${d.col}`,`Вкладыш: металлическая миска ${BOWL_V[d.v]} мл`,`Высота подставки: ${BOWL_H[d.h]} мм`,`Надпись: ${d.text||'—'}`],price:null};
+if(S.view=='outlet')return{title:'Накладка на розетку',lines:[`${d.mat}, ${d.col}`,`Размер: ${d.w||'?'}x${d.h||'?'} мм, толщина рамки ${d.t||'?'} мм`,`Секций: ${d.sec}`,`Форма: ${SHAPES[d.shape]}`,`Дизайн: ${DESIGNS[d.design]}`],price:OUT_PRICE*d.sec}}
+const total=()=>S.cart.reduce((s,i)=>s+(i.price||0),0);
+function bar(){const b=$('bar'),cnt=S.cart.length;
+if(['panels','bowl','outlet'].includes(S.view)){const it=curItem();b.innerHTML=`<div><div class="mut">Итого</div><div class="price" style="font-size:18px">${it.price==null?'по расчёту':fmt(it.price)}</div></div><button class="btn" onclick="add()">В корзину</button>`}
+else if(S.view=='cart'){b.innerHTML=`<div><div class="mut">Итого</div><div class="price" style="font-size:18px">${fmt(total())}${S.cart.some(i=>i.price==null)?'+':''}</div></div><button class="btn" ${cnt?'':'disabled'} onclick="send()">Оформить заказ</button>`}
+else b.innerHTML=`<button class="btn" ${cnt?'':'disabled'} onclick="go('cart')">🛒 Корзина (${cnt}) · ${fmt(total())}</button>`}
+function add(){const it=curItem();if(S.view=='panels'&&!it.price){return}
+if(S.view=='outlet'&&(!S.d.w||!S.d.h||!S.d.t)){(tg&&tg.showAlert?tg.showAlert:alert)('Укажите ширину, высоту и толщину рамки');return}
+S.cart.push(it);go('cart')}
+function send(){const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+const p={user:u&&u.username?'@'+u.username:null,items:S.cart.map(i=>({t:i.title,l:i.lines,p:i.price})),total:total()};
+const s=JSON.stringify(p);if(s.length>3800){(tg&&tg.showAlert?tg.showAlert:alert)('Заказ слишком большой, разбейте на два');return}
+if(tg&&tg.sendData)tg.sendData(s);else alert('Вне Telegram. Заказ:\n'+s)}
+function render(){$('app').innerHTML=view();upd();bar();window.scrollTo(0,0)}
+render();
+</script></body></html>
