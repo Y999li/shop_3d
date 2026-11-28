@@ -17,12 +17,13 @@ h2{font-size:13px;font-weight:800;margin:18px 0 8px;color:var(--cherry);letter-s
 .hero .tag{display:inline-block;background:var(--pink);color:var(--ink);font-family:"Marck Script","Segoe Script",cursive;font-size:19px;line-height:1;padding:6px 14px 7px;border-radius:12px;transform:rotate(-4deg);margin-bottom:14px}
 .hero h1{font-family:Rubik,"Arial Black",system-ui,sans-serif;font-weight:900;color:#ffd3e8;font-size:clamp(44px,15vw,62px);line-height:.92;letter-spacing:-.02em;margin:0 0 14px}
 .hero p{margin:0;max-width:80%;position:relative;font-size:14px;opacity:.95}
-.hero::before{content:"";position:absolute;right:-34px;bottom:-46px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.16)}
-.hero::after{content:"";position:absolute;right:62px;bottom:46px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.16)}
+.hero::before{content:"";position:absolute;right:-70px;bottom:-96px;width:250px;height:250px;border-radius:50%;background:rgba(255,255,255,.16)}
+.hero::after{content:"";position:absolute;right:46px;top:-44px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.16)}
 .card{background:var(--card);border:2px solid var(--pink);border-radius:24px;padding:14px;margin-bottom:12px}
 .cat{display:flex;gap:14px;align-items:center;cursor:pointer;border:3px solid var(--coral);border-radius:32px;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 6px var(--pink);padding:18px 16px}
 .cat b{display:block;font-size:17px;font-weight:800;color:var(--ink)}.cat small{color:var(--hint)}
-.ic{flex:none;width:58px;height:58px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:30px}
+.ic{flex:none;width:76px;height:76px;border-radius:50%;background:var(--bg);overflow:hidden;border:3px solid var(--pink)}
+.ic img{width:100%;height:100%;object-fit:cover;display:block}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:2px solid var(--accent);border-radius:999px;padding:8px 15px;cursor:pointer;background:#fff;color:var(--accent);font-size:14px;font-weight:700}
 .chip.on{background:var(--accent);color:var(--accent-text)}
@@ -39,6 +40,12 @@ input:focus{outline:none;border-color:var(--accent)}
 .btn{flex:1;padding:14px;border:0;border-radius:999px;font-size:14px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:var(--accent);color:var(--accent-text);cursor:pointer}.btn:disabled{opacity:.4}
 .back{background:#fff;border:2px solid var(--accent);color:var(--accent);font-size:14px;font-weight:700;border-radius:999px;padding:6px 16px;margin-bottom:8px;cursor:pointer}
 .price{font-weight:800;white-space:nowrap;color:var(--cherry)}.mut{color:var(--hint);font-size:13px}
+.md{font-size:13px;color:var(--hint);margin-bottom:2px}.md.sel{color:var(--ink)}.md b{font-weight:800}
+.stage{height:240px;display:grid;place-items:center}.stage img{width:100%;height:100%;object-fit:contain;border-radius:20px}
+.ths{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}
+.th{width:50px;height:50px;border-radius:12px;object-fit:cover;border:2px solid transparent;cursor:pointer}.th.on{border-color:var(--accent)}
+.chip.sm{padding:5px 12px;font-size:12px}
+.rl{display:flex;gap:10px;align-items:center;min-width:0}.ai{width:56px;height:56px;border-radius:14px;object-fit:cover;flex:none;border:2px solid var(--pink)}
 </style></head><body><div id="app"></div><div class="bar" id="bar"></div>
 <script>
 const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#fde4f1');tg.setBackgroundColor('#fde4f1')}catch(e){}}
@@ -53,18 +60,25 @@ const ACC=[['Крючки',[['Крючок стандарт',30],['Крючок 
 const BOWL_H=[100,150,250,300]; /* высота подставки, мм */
 const BOWL_V=[240,480]; /* объём металлического вкладыша, мл */
 const OUT_PRICE=350; /* за секцию */
+const LAMP_PRICE=1500; /* новогодний светильник */
 const SHAPES=['Квадратная','Скруглённая','Круглая'];
 const DESIGNS=['Минимализм','Геометрия','Свой дизайн (обсудим)'];
-/* ===== КАРТИНКИ: путь к файлу в папке img/ рядом с index.html. Пусто = схематичное превью =====
-   Ключи: 'default' (для всех) или название цвета, например 'красный'.
-   Для накладок ещё можно по дизайну: 'Минимализм' или 'Минимализм|красный'. */
-const IMG={
- panels:{ /* default:'img/panels.jpg', 'красный':'img/panels-red.jpg' */ },
- bowl:{ },
- outlet:{ }
+/* ===== КАРТИНКИ (папка img рядом с index.html) ===== */
+const GAL={
+ panels:['img/panel-organizer.jpg','img/panel-red.jpg','img/panel-black.jpg'],
+ bowl:['img/bowl.jpg'],
+ outlet:['img/outlet-1.jpg','img/outlet-2.jpg'],
+ lamp:['img/lamp.jpg']
 };
-function imgUrl(){const d=S.d,m=IMG[S.view]||{};const keys=S.view=='outlet'?[DESIGNS[d.design]+'|'+d.col,DESIGNS[d.design],d.col,'default']:[d.col,'default'];
-for(const k of keys)if(m[k])return m[k];return null}
+const AUTO={panels:{'красный':1,'чёрный':2}}; /* при выборе цвета показывается фото этого цвета (номер в GAL) */
+const ACCIMG={'Крючок стандарт':'img/hook-standard.jpg','Крючок для кабеля':'img/hook-cable.jpg','Набор для стяжек (основание + 3 модуля)':'img/zipties.jpg','Модуль + 2 выдвижных ящика (85x77x46)':'img/drawers.jpg',
+ ...Object.fromEntries(['120','130','140','150','200'].map(n=>['Лоток '+n+'x68','img/tray.jpg']))};
+function pvIdx(){const d=S.d,g=GAL[S.view]||[];if(typeof d.gi=='number')return d.gi;const a=(AUTO[S.view]||{})[d.col];if(a!=null)return a;return S.view=='panels'||!g.length?-1:0}
+function pvHtml(){const d=S.d,g=GAL[S.view]||[],i=pvIdx();
+const svg=S.view=='panels'?pvPanels(d):S.view=='bowl'?pvBowl(d):S.view=='lamp'?pvLamp(d):pvOutlet(d);
+const th=g.length?`<div class="ths">${g.map((u,k)=>`<img class="th ${k==i?'on':''}" src="${u}" alt="" onclick="S.d.gi=${k};upd()">`).join('')}<button class="chip sm ${i<0?'on':''}" onclick="S.d.gi=-1;upd()">Схема</button></div>`:'';
+return `<div class="stage">${i>=0?`<img src="${g[i]}" alt="">`:svg}</div>${th}`}
+function pvLamp(d){const c=hexOf(d);return `<svg viewBox="0 0 270 190"><path d="M135 20 L196 84 H170 L212 138 H58 L100 84 H74z" fill="${c}" opacity=".85"/><ellipse cx="135" cy="116" rx="12" ry="22" fill="#ffd27a" opacity=".85"/><circle cx="135" cy="16" r="9" fill="#e53935"/><rect x="104" y="138" width="62" height="24" rx="12" fill="#1f8a4c"/></svg>`}
 /* ================================================= */
 const $=id=>document.getElementById(id);
 let S={view:'home',cart:[],d:null};
@@ -73,10 +87,12 @@ const hexOf=d=>MAT[d.mat][d.col];
 const ink=h=>{const n=parseInt(h.slice(1).length==3?h.slice(1).replace(/./g,'$&$&'):h.slice(1),16);return((n>>16)*.3+((n>>8)&255)*.6+(n&255)*.1)>150?'#222':'#fff'};
 function go(v){S.view=v;S.d=null;if(v=='panels')S.d={mat:'PLA',col:'красный',size:0,qty:1,mount:-1,mq:1,acc:{}};
 if(v=='bowl')S.d={mat:'PLA',col:'красный',v:0,h:1,text:''};
-if(v=='outlet')S.d={mat:'PLA',col:'белый',w:'',h:'',t:'',sec:1,shape:0,design:0};render()}
-function pick(k,v){S.d[k]=v;if(k=='mat'&&!MAT[v][S.d.col])S.d.col=Object.keys(MAT[v])[0];render()}
+if(v=='outlet')S.d={mat:'PLA',col:'белый',w:'',h:'',t:'',sec:1,shape:0,design:0};if(v=='lamp')S.d={mat:'PLA',col:'красный',qty:1};render(true)}
+function pick(k,v){S.d[k]=v;if(k=='mat'||k=='col')S.d.gi=null;if(k=='mat'&&!MAT[v][S.d.col])S.d.col=Object.keys(MAT[v])[0];render()}
 function chips(k,arr,cur){return '<div class="chips">'+arr.map((a,i)=>`<button class="chip ${i===cur?'on':''}" onclick="pick('${k}',${i})">${a}</button>`).join('')+'</div>'}
-function colorPicker(d){return `<h2>Материал и цвет</h2><div class="chips" style="margin-bottom:10px">${Object.keys(MAT).map(m=>`<button class="chip ${d.mat==m?'on':''}" onclick="pick('mat','${m}')">${m}</button>`).join('')}</div>
+const MATDESC={PLA:'декоративный перерабатываемый пластик для дома',PETG:'прочный, влагостойкий, пригоден для улицы'};
+function colorPicker(d){return `<h2>Материал и цвет</h2><div class="chips" style="margin-bottom:8px">${Object.keys(MAT).map(m=>`<button class="chip ${d.mat==m?'on':''}" onclick="pick('mat','${m}')">${m}</button>`).join('')}</div>
+<div style="margin-bottom:12px">${Object.entries(MATDESC).map(([m,t])=>`<div class="md ${m==d.mat?'sel':''}"><b>${m}</b> — ${t}</div>`).join('')}</div>
 <div class="chips">${Object.entries(MAT[d.mat]).map(([n,h])=>`<button class="dot ${d.col==n?'on':''}" title="${n}" style="background:${h}" onclick="pick('col','${n}')"></button>`).join('')}</div><div class="mut" style="margin-top:6px">Цвет: ${d.col}</div>`}
 /* ---- цены ---- */
 function panelsCalc(d){let p=PANELS[d.size][1]*d.qty,L=[`Панели ${PANELS[d.size][0]} × ${d.qty}`];
@@ -98,9 +114,10 @@ return `<svg viewBox="0 0 270 190">${el}${k}</svg><div class="mut">${DESIGNS[d.d
 function view(){const v=S.view,d=S.d;
 if(v=='home')return `<div class="hero"><span class="tag">3D-мастерская</span><h1>не по<br>феншую</h1><p>Печатаем вещи, которые наводят порядок и радуют глаз</p></div>
 <h2>Каталог</h2>
-<div class="card cat" onclick="go('panels')"><span class="ic">🔲</span><div><b>Панели для организации</b><small>Размер, крепления, аксессуары</small></div></div>
-<div class="card cat" onclick="go('bowl')"><span class="ic">🐾</span><div><b>Подставки под миски</b><small>Высота, имя питомца, цвет</small></div></div>
-<div class="card cat" onclick="go('outlet')"><span class="ic">🔌</span><div><b>Накладки на розетки</b><small>Секции, форма, дизайн</small></div></div>`;
+<div class="card cat" onclick="go('panels')"><span class="ic"><img src="img/panel-organizer.jpg" alt=""></span><div><b>Панели для организации</b><small>Размер, крепления, аксессуары</small></div></div>
+<div class="card cat" onclick="go('bowl')"><span class="ic"><img src="img/bowl.jpg" alt=""></span><div><b>Подставки под миски</b><small>Высота, имя питомца, цвет</small></div></div>
+<div class="card cat" onclick="go('outlet')"><span class="ic"><img src="img/outlet-1.jpg" alt=""></span><div><b>Накладки на розетки</b><small>Секции, форма, дизайн</small></div></div>
+<div class="card cat" onclick="go('lamp')"><span class="ic"><img src="img/lamp.jpg" alt=""></span><div><b>Новогодний светильник</b><small>Свеча и батарейки в комплекте · ${fmt(LAMP_PRICE)}</small></div></div>`;
 if(v=='cart')return `<button class="back" onclick="go('home')">‹ Назад</button><h1>Корзина</h1>`+(S.cart.length?S.cart.map((it,i)=>`<div class="card"><div class="row" style="border:0"><b>${it.title}</b><span class="price">${it.price==null?'по расчёту':fmt(it.price)}</span></div><div class="mut">${it.lines.join('<br>')}</div><button class="back" style="margin:8px 0 0;color:#e53935" onclick="S.cart.splice(${i},1);render()">Удалить</button></div>`).join(''):'<div class="card mut">Корзина пуста</div>');
 const back='<button class="back" onclick="go(\'home\')">‹ Категории</button>';
 if(v=='panels')return back+`<h1>Панели</h1><div class="pv" id="pv"></div>
@@ -109,25 +126,29 @@ if(v=='panels')return back+`<h1>Панели</h1><div class="pv" id="pv"></div>
 ${colorPicker(d)}
 <h2>Крепления (скрытые, на саморез)</h2><div class="chips"><button class="chip ${d.mount<0?'on':''}" onclick="pick('mount',-1)">Без креплений</button>${MOUNTS.map((m,i)=>`<button class="chip ${d.mount==i?'on':''}" onclick="pick('mount',${i})">${m[0].replace('Комплект на ','')} · ${fmt(m[1])}</button>`).join('')}</div>
 ${d.mount>=0?'<div style="margin-top:8px">Комплектов: '+stepper('mq',d.mq,1)+'</div>':''}
-${ACC.map(g=>`<h2>${g[0]}</h2><div class="card">${g[1].map(a=>`<div class="row"><div>${a[0]}<div class="mut">${a[1]?fmt(a[1]):'цена уточняется'}</div></div><div class="step"><button onclick="acc('${a[0]}',-1)">−</button><b>${d.acc[a[0]]||0}</b><button onclick="acc('${a[0]}',1)">+</button></div></div>`).join('')}</div>`).join('')}`;
+${ACC.map(g=>`<h2>${g[0]}</h2><div class="card">${g[1].map(a=>`<div class="row"><div class="rl">${ACCIMG[a[0]]?`<img class="ai" src="${ACCIMG[a[0]]}" alt="" loading="lazy">`:''}<div>${a[0]}<div class="mut">${a[1]?fmt(a[1]):'цена уточняется'}</div></div></div><div class="step"><button onclick="acc('${a[0]}',-1)">−</button><b>${d.acc[a[0]]||0}</b><button onclick="acc('${a[0]}',1)">+</button></div></div>`).join('')}</div>`).join('')}`;
 if(v=='bowl')return back+`<h1>Подставка под миску</h1><div class="pv" id="pv"></div>
 <h2>Объём миски</h2>${chips('v',BOWL_V.map(v=>v+' мл'),d.v)}<div class="mut" style="margin-top:6px">Подставка рассчитана под вкладыш из металлической миски. Сама миска в комплект не входит.</div><h2>Высота подставки, мм</h2>${chips('h',BOWL_H.map(h=>h+' мм'),d.h)}
 <h2>Надпись (имя питомца)</h2><input type="text" maxlength="20" placeholder="Например: Барсик" value="${d.text}" oninput="S.d.text=this.value;upd()">
 ${colorPicker(d)}<div class="card mut" style="margin-top:14px">Цена и дизайн обсуждаются индивидуально: после заказа с вами свяжутся и сообщат стоимость.</div>`;
+if(v=='lamp')return back+`<h1>Новогодний светильник</h1><div class="pv" id="pv"></div>
+<div class="card"><div class="row" style="border:0"><b>Цена</b><span class="price">${fmt(LAMP_PRICE)}</span></div><div class="mut">Чайная свеча и батарейки входят в комплект. Возможно изготовление в разных цветах.</div></div>
+<h2>Количество</h2>${stepper('qty',d.qty,1)}${colorPicker(d)}`;
 if(v=='outlet')return back+`<h1>Накладка на розетку / выключатель</h1><div class="pv" id="pv"></div>
 <h2>Размер вашей розетки/выключателя, мм</h2><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><input type="number" inputmode="numeric" placeholder="Ширина" value="${d.w}" oninput="S.d.w=this.value"><input type="number" inputmode="numeric" placeholder="Высота" value="${d.h}" oninput="S.d.h=this.value"><input type="number" inputmode="numeric" placeholder="Толщина рамки" value="${d.t}" oninput="S.d.t=this.value"></div>
 <h2>Количество секций</h2>${chips('sec',['1','2','3'],d.sec-1).replace(/pick\('sec',(\d)\)/g,(m,i)=>`pick('sec',${+i+1})`)}
 <h2>Форма</h2>${chips('shape',SHAPES,d.shape)}<h2>Дизайн</h2>${chips('design',DESIGNS,d.design)}${colorPicker(d)}`;}
 function stepper(k,val,min){return `<div class="step"><button onclick="S.d.${k}=Math.max(${min},S.d.${k}-1);render()">−</button><b>${val}</b><button onclick="S.d.${k}++;render()">+</button></div>`}
 function acc(n,dl){S.d.acc[n]=Math.max(0,(S.d.acc[n]||0)+dl);render()}
-function upd(){const d=S.d;if(!d)return;const pv=$('pv');if(pv){const u=imgUrl();pv.innerHTML=u?`<img src="${u}" alt="" style="max-width:100%;max-height:230px;border-radius:10px">`:S.view=='panels'?pvPanels(d):S.view=='bowl'?pvBowl(d):pvOutlet(d)}bar()}
+function upd(){const d=S.d;if(!d)return;const pv=$('pv');if(pv)pv.innerHTML=pvHtml();bar()}
 /* ---- нижняя панель ---- */
 function curItem(){const d=S.d;if(S.view=='panels'){const c=panelsCalc(d);return{title:'Панели и аксессуары',lines:[`${d.mat}, ${d.col}`,...c.L],price:c.p}}
 if(S.view=='bowl')return{title:'Подставка под миску',lines:[`${d.mat}, ${d.col}`,`Вкладыш: металлическая миска ${BOWL_V[d.v]} мл`,`Высота подставки: ${BOWL_H[d.h]} мм`,`Надпись: ${d.text||'—'}`],price:null};
-if(S.view=='outlet')return{title:'Накладка на розетку',lines:[`${d.mat}, ${d.col}`,`Размер: ${d.w||'?'}x${d.h||'?'} мм, толщина рамки ${d.t||'?'} мм`,`Секций: ${d.sec}`,`Форма: ${SHAPES[d.shape]}`,`Дизайн: ${DESIGNS[d.design]}`],price:OUT_PRICE*d.sec}}
+if(S.view=='outlet')return{title:'Накладка на розетку',lines:[`${d.mat}, ${d.col}`,`Размер: ${d.w||'?'}x${d.h||'?'} мм, толщина рамки ${d.t||'?'} мм`,`Секций: ${d.sec}`,`Форма: ${SHAPES[d.shape]}`,`Дизайн: ${DESIGNS[d.design]}`],price:OUT_PRICE*d.sec};
+if(S.view=='lamp')return{title:'Новогодний светильник',lines:[`${d.mat}, ${d.col}`,`Количество: ${d.qty}`,'Чайная свеча и батарейки в комплекте'],price:LAMP_PRICE*d.qty}}
 const total=()=>S.cart.reduce((s,i)=>s+(i.price||0),0);
 function bar(){const b=$('bar'),cnt=S.cart.length;
-if(['panels','bowl','outlet'].includes(S.view)){const it=curItem();b.innerHTML=`<div><div class="mut">Итого</div><div class="price" style="font-size:18px">${it.price==null?'по расчёту':fmt(it.price)}</div></div><button class="btn" onclick="add()">В корзину</button>`}
+if(['panels','bowl','outlet','lamp'].includes(S.view)){const it=curItem();b.innerHTML=`<div><div class="mut">Итого</div><div class="price" style="font-size:18px">${it.price==null?'по расчёту':fmt(it.price)}</div></div><button class="btn" onclick="add()">В корзину</button>`}
 else if(S.view=='cart'){b.innerHTML=`<div><div class="mut">Итого</div><div class="price" style="font-size:18px">${fmt(total())}${S.cart.some(i=>i.price==null)?'+':''}</div></div><button class="btn" ${cnt?'':'disabled'} onclick="send()">Оформить заказ</button>`}
 else b.innerHTML=`<button class="btn" ${cnt?'':'disabled'} onclick="go('cart')">🛒 Корзина (${cnt}) · ${fmt(total())}</button>`}
 function add(){const it=curItem();if(S.view=='panels'&&!it.price){return}
@@ -144,6 +165,6 @@ for(let i=1;i<=nx;i++)p+=`A${f(sx/2)} ${f(sx/2)} 0 0 1 ${f(w-d-i*sx)} ${h-d}`;
 for(let i=1;i<=ny;i++)p+=`A${f(sy/2)} ${f(sy/2)} 0 0 1 ${d} ${f(h-d-i*sy)}`;
 e.style.clipPath=`path('${p}Z')`}
 window.addEventListener('resize',carve);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(carve);
-function render(){$('app').innerHTML=view();upd();bar();carve();window.scrollTo(0,0)}
+function render(top){const y=window.scrollY;$('app').innerHTML=view();upd();bar();carve();window.scrollTo(0,top?0:y)}
 render();
 </script></body></html>
